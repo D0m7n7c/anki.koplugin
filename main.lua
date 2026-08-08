@@ -222,7 +222,7 @@ function Anki:create_and_sync(profile, menu)
 end
 
 --- Let the user pick which profile applies to the current book.
-function Anki:choose_book_profile()
+function Anki:choose_book_profile(menu)
     compat.ui.safe("choose_book_profile", function()
         local names = self.profiles:names()
         if #names == 0 then
@@ -236,6 +236,7 @@ function Anki:choose_book_profile()
                     UIManager:close(dialog)
                     self.profiles:set_book_profile(self.ui, name)
                     compat.ui.toast(_("Profile for this book") .. ": " .. name)
+                    if menu and menu.updateItems then menu:updateItems() end -- refresh label
                 end)
             end } }
         end
@@ -269,7 +270,9 @@ function Anki:addToMainMenu(menu_items)
             {
                 text = _("Manage profiles"),
                 keep_menu_open = true,
-                callback = function() Manage.list(profiles, self.ui) end,
+                callback = function(touchmenu_instance)
+                    Manage.list(profiles, self.ui, touchmenu_instance)
+                end,
             },
             {
                 text_func = function()
@@ -280,7 +283,7 @@ function Anki:addToMainMenu(menu_items)
                         (ok and (name or "—") or "!")
                 end,
                 keep_menu_open = true,
-                callback = function() self:choose_book_profile() end,
+                callback = function(touchmenu_instance) self:choose_book_profile(touchmenu_instance) end,
             },
             {
                 text_func = function()

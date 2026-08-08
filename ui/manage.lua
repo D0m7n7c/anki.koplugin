@@ -24,10 +24,11 @@ end
 
 
 --- The per-profile direct-edit menu.
-function Manage.edit(profiles, ui, name)
+function Manage.edit(profiles, ui, name, menu)
     local d = profiles:get_profile(name)
     if not d then return end
-    local reopen = function() Manage.edit(profiles, ui, name) end
+    local reopen = function() Manage.edit(profiles, ui, name, menu) end
+    local function refresh() if menu and menu.updateItems then menu:updateItems() end end
 
     local rows = {}
     local function item(text, on_pick)
@@ -77,7 +78,8 @@ function Manage.edit(profiles, ui, name)
         E.name(profiles, name, name, _("Rename profile"), {
             on_done = function(newname)
                 if newname ~= name then profiles:rename_profile(name, newname) end
-                Manage.edit(profiles, ui, newname)
+                refresh()
+                Manage.edit(profiles, ui, newname, menu)
             end, on_cancel = reopen })
     end)
     item(_("Delete"), function()
@@ -90,7 +92,8 @@ function Manage.edit(profiles, ui, name)
                     UIManager:close(dlg)
                     profiles:delete_profile(name)
                     compat.ui.toast(_("Deleted") .. ": " .. name)
-                    Manage.list(profiles, ui)
+                    refresh()
+                    Manage.list(profiles, ui, menu)
                 end } },
                 { { text = _("Cancel"), callback = function() UIManager:close(dlg); reopen() end } },
             },
@@ -98,7 +101,7 @@ function Manage.edit(profiles, ui, name)
         UIManager:show(dlg)
     end)
 
-    rows[#rows + 1] = { { text = _("Back"), callback = function() Manage.list(profiles, ui) end } }
+    rows[#rows + 1] = { { text = _("Back"), callback = function() Manage.list(profiles, ui, menu) end } }
 
     local dialog
     for _i, r in ipairs(rows) do
@@ -114,19 +117,23 @@ function Manage.edit(profiles, ui, name)
 end
 
 --- The profile list.
-function Manage.list(profiles, ui)
+function Manage.list(profiles, ui, menu)
     local names = profiles:names()
     if #names == 0 then
+        if menu and menu.updateItems then menu:updateItems() end
         return compat.ui.toast(_("No profiles yet. Create one via New profile."), 4)
     end
     local dialog
     local rows = {}
     for _i, name in ipairs(names) do
         rows[#rows + 1] = { { text = name, callback = function()
-            UIManager:close(dialog); Manage.edit(profiles, ui, name)
+            UIManager:close(dialog); Manage.edit(profiles, ui, name, menu)
         end } }
     end
-    rows[#rows + 1] = { { text = _("Cancel"), callback = function() UIManager:close(dialog) end } }
+    rows[#rows + 1] = { { text = _("Cancel"), callback = function()
+        UIManager:close(dialog)
+        if menu and menu.updateItems then menu:updateItems() end -- reflect any edits
+    end } }
     dialog = ButtonDialog:new{
         title = _("Manage profiles"),
         title_align = "center",

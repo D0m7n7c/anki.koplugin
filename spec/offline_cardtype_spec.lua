@@ -23,8 +23,8 @@ describe("cardtypes/offline populate()", function()
       front_dict = "EN", front_assigned = true, front_found = false,
       back_assigned = false, back_found = false,
     })
-    assert.are.equal("[no entry in EN]", f.FrontDefinition)
-    assert.are.equal("[no dictionary assigned]", f.BackDefinition)
+    assert.are.equal("[No entry in “EN”]", f.FrontDefinition)
+    assert.are.equal("[No dictionary assigned]", f.BackDefinition)
     assert.are.equal("no-dict-entry", tags[1])
   end)
 end)

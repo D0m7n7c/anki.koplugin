@@ -7,9 +7,11 @@ Model:
   * profiles (named): name -> per-profile data (deck, note type, languages,
     dictionary, definition/audio, tags). Created by the "New profile" wizard.
   * book_overrides: book path -> profile name (manual per-book choice).
+  * book_tags: book path -> the user's own book tag (else it is made from the title).
 
-The active profile for the current book is chosen automatically by matching the
-document language to a profile's target language, unless a manual override exists.
+The active profile for the current book is the manual override, else the ONE
+profile whose target language matches the document language. If several match,
+none is picked automatically: the user chooses (see resolve()).
 `effective(ui)` returns defaults + the chosen profile + the global connection.
 
 Robust: never errors on load; a missing store falls back to empty structures.
@@ -52,6 +54,7 @@ function Profiles:init()
     self.profiles = read("profiles", {})
     self.book_overrides = read("book_overrides", {})
     self._book_notified = read("book_notified", {}) -- book -> profile hint shown
+    self._book_tags = read("book_tags", {})          -- book -> custom book tag
     self.last_profile = read("last_profile", nil)
     return self
 end
@@ -62,6 +65,7 @@ function Profiles:_flush()
     self.settings:saveSetting("profiles", self.profiles)
     self.settings:saveSetting("book_overrides", self.book_overrides)
     self.settings:saveSetting("book_notified", self._book_notified)
+    self.settings:saveSetting("book_tags", self._book_tags)
     self.settings:saveSetting("last_profile", self.last_profile)
     self.settings:flush()
 end
@@ -152,15 +156,32 @@ function Profiles:set_book_notified(ui, name)
     if k then self._book_notified[k] = name; self:_flush() end
 end
 
---- Resolve the profile for the current book.
---- Returns name, source, ambiguous where
----   source    = "override" | "language" | nil (no match)
----   ambiguous = true when several profiles match the book's language
---- There is deliberately NO silent fallback to a language-mismatched profile.
+--- The user's own book tag for this book, or nil (then it is made from the title).
+function Profiles:custom_book_tag(ui)
+    local k = book_key(ui)
+    return k and self._book_tags[k] or nil
+end
+
+--- Set (or with nil/"" clear) the user's own book tag for this book.
+function Profiles:set_custom_book_tag(ui, tag)
+    local k = book_key(ui)
+    if k then
+        self._book_tags[k] = (tag and tag ~= "") and tag or nil
+        self:_flush()
+    end
+end
+
+--- Resolve the profile for the current book. Returns name, source, matches:
+---   name, "override"          manual choice for this book
+---   name, "language"          the one profile matching the book's language
+---   nil, "ambiguous", names   several profiles match: the user must choose
+---   nil                       no match (or no language)
+--- There is deliberately NO silent fallback to a language-mismatched profile,
+--- and no arbitrary pick among several matches.
 function Profiles:resolve(ui)
     local k = book_key(ui)
     if k and self.book_overrides[k] and self.profiles[self.book_overrides[k]] then
-        return self.book_overrides[k], "override", false
+        return self.book_overrides[k], "override"
     end
     local doc_lang = require("koreader_compat").doc.language(ui)
     if doc_lang and doc_lang ~= "" then
@@ -171,9 +192,10 @@ function Profiles:resolve(ui)
                 matches[#matches + 1] = name
             end
         end
-        if #matches > 0 then
+        if #matches == 1 then return matches[1], "language" end
+        if #matches > 1 then
             table.sort(matches)
-            return matches[1], "language", (#matches > 1)
+            return nil, "ambiguous", matches
         end
     end
     return nil
@@ -184,22 +206,21 @@ function Profiles:active_name(ui)
     return (self:resolve(ui))
 end
 
-local function stamp(self, name, source, ambiguous)
+local function stamp(self, name, source)
     local eff = merge(defaults, self.profiles[name])
     eff.url = self._connection.url
     eff.api_key = self._connection.api_key
     eff._name = name
     eff._source = source
-    eff._ambiguous = ambiguous or false
     return eff
 end
 
 --- Effective profile for the current book: defaults + profile + connection.
---- Returns nil if no profile matches (strict — used for capture and the menu).
+--- Returns nil if no single profile applies (strict — used for capture and the menu).
 function Profiles:effective(ui)
-    local name, source, ambiguous = self:resolve(ui)
+    local name, source = self:resolve(ui)
     if not name then return nil end
-    return stamp(self, name, source, ambiguous)
+    return stamp(self, name, source)
 end
 
 --- A profile to use for SYNCING only (flushing the global queue), even when no
@@ -212,7 +233,7 @@ function Profiles:sync_fallback(ui)
     local name = (self.last_profile and self.profiles[self.last_profile] and self.last_profile)
         or self:names()[1]
     if not name then return nil end
-    return stamp(self, name, "fallback", false)
+    return stamp(self, name, "fallback")
 end
 
 return Profiles

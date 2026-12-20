@@ -51,16 +51,14 @@ local function step_languages(ctx, nav, advance)
 end
 
 local function step_front_dict(ctx, nav, advance)
-    E.dictionary(_("Front dictionary (typically monolingual, target language)"),
-        ctx.data.front_dict, ctx.ui, {
+    E.dictionary(E.FRONT_DICT_TITLE, ctx.data.front_dict, ctx.ui, {
         on_done = function(name) ctx.data.front_dict = name; advance() end,
         on_back = nav.on_back, on_cancel = nav.on_cancel,
     })
 end
 
 local function step_back_dict(ctx, nav, advance)
-    E.dictionary(_("Back dictionary (typically bilingual, target → native)"),
-        ctx.data.back_dict, ctx.ui, {
+    E.dictionary(E.BACK_DICT_TITLE, ctx.data.back_dict, ctx.ui, {
         on_done = function(name) ctx.data.back_dict = name; advance() end,
         on_back = nav.on_back, on_cancel = nav.on_cancel,
     })
@@ -117,14 +115,14 @@ function Wizard.finish(ctx)
     ctx.profiles:save_profile(ctx.name, ctx.data)
     ctx.profiles:set_book_profile(ctx.ui, ctx.name)
     local d = ctx.data
-    local palette = (#(d.custom_tags or {}) > 0) and table.concat(d.custom_tags, ", ") or _("none")
     local summary = table.concat({
         _("Profile created:") .. " " .. ctx.name,
         _("Deck") .. ": " .. tostring(d.deck),
         _("Languages") .. ": " .. tostring(d.target_lang) .. " → " .. tostring(d.native_lang),
         _("Front dictionary") .. ": " .. (d.front_dict ~= "" and d.front_dict or _("none")),
         _("Back dictionary") .. ": " .. (d.back_dict ~= "" and d.back_dict or _("none")),
-        _("Tags") .. ": " .. palette,
+        _("Tags") .. ": " .. E.tags_label(d.auto_tag, d.custom_tags),
+        _("Book tag") .. ": " .. E.book_tag_label(d.source_tag_enabled),
     }, "\n")
     local dialog
     dialog = ButtonDialog:new{

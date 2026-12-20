@@ -9,8 +9,8 @@ Everything is captured offline from local dictionaries; no translation, no audio
 populate(src) fills the Anki fields and returns any extra tags. Three cases per
 dictionary field:
   * assigned + found        → the real HTML entry
-  * assigned + not found    → "[no entry in <dict>]"  (+ tag "no-dict-entry")
-  * not assigned            → "[no dictionary assigned]"
+  * assigned + not found    → "[No entry in “<dict>”]"  (+ tag "no-dict-entry")
+  * not assigned            → "[No dictionary assigned]"
 ]]
 
 local M = {}
@@ -40,8 +40,8 @@ M.css = [[
 ]]
 
 local function entry(assigned, found, html, dict_name)
-    if not assigned then return "[no dictionary assigned]" end
-    if not found then return "[no entry in " .. (dict_name or "?") .. "]" end
+    if not assigned then return "[No dictionary assigned]" end
+    if not found then return "[No entry in “" .. (dict_name or "?") .. "”]" end
     return html or ""
 end
 

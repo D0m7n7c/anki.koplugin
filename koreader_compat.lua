@@ -74,16 +74,14 @@ function compat.dict.selected_entry(dict_popup)
     }
 end
 
---- Find the result from a SPECIFIC dictionary (by name), regardless of which
--- one is currently displayed. Returns { definition, is_html } or nil.
-function compat.dict.entry_by_name(dict_popup, dict_name)
-    if not dict_name or dict_name == "" then return nil end
+--- All results of the pop-up as a plain list of { dict, definition, is_html },
+-- copied so they stay usable after the pop-up has closed.
+function compat.dict.results(dict_popup)
+    local out = {}
     for _i, r in ipairs(dict_popup.results or {}) do
-        if r.dict == dict_name then
-            return { definition = r.definition, is_html = r.is_html or false }
-        end
+        out[#out + 1] = { dict = r.dict, definition = r.definition, is_html = r.is_html or false }
     end
-    return nil
+    return out
 end
 
 -------------------------------------------------------------------- doc ------
@@ -102,16 +100,38 @@ function compat.doc.selected_word_context(ui, size)
     return "", ""
 end
 
---- The document's language, if KOReader knows it. May be nil.
-function compat.doc.language(ui)
+-- The file's own metadata (as the document engine reads it). May be nil.
+local function file_props(ui)
     local doc = ui and ui.document
-    if not doc then return nil end
-    -- crengine exposes the document language via props/getProps
-    if doc.getProps then
-        local ok, props = pcall(function() return doc:getProps() end)
-        if ok and props and props.language and props.language ~= "" then
-            return props.language
-        end
+    if not (doc and doc.getProps) then return nil end
+    local ok, props = pcall(function() return doc:getProps() end)
+    return ok and props or nil
+end
+
+--- The document's language, if KOReader knows it. May be nil.
+-- Prefers KOReader's merged book info (ui.doc_props): the file's metadata plus
+-- the user's own edits under "Book information". Older KOReader builds without
+-- doc_props fall back to the file's metadata.
+function compat.doc.language(ui)
+    local merged = ui and ui.doc_props
+    if merged and merged.language and merged.language ~= "" then return merged.language end
+    local props = file_props(ui)
+    if props and props.language and props.language ~= "" then return props.language end
+    return nil
+end
+
+--- The book's title as KOReader shows it: the user's own title from "Book
+-- information", else the file's metadata title, else the file name without its
+-- extension. May be nil.
+function compat.doc.title(ui)
+    local merged = ui and ui.doc_props
+    if merged and merged.display_title and merged.display_title ~= "" then return merged.display_title end
+    local props = file_props(ui)
+    if props and props.title and props.title ~= "" then return props.title end
+    local file = ui and ui.document and ui.document.file
+    if file then
+        local name = (file:match("([^/]+)$") or file):gsub("%.[^.]*$", "")
+        if name ~= "" then return name end
     end
     return nil
 end
@@ -179,8 +199,8 @@ end
 function compat.ui.safe(label, fn)
     local ok, err = xpcall(fn, debug.traceback)
     if not ok then
-        local path = compat.ui.log_error(label, err)
-        compat.ui.toast(tostring(label) .. " error — see\n" .. path, 6)
+        local path = compat.ui.log_error(label, err) -- the label stays in the log file
+        compat.ui.toast("An error occurred. Details were saved to:\n" .. path, 6)
     end
     return ok
 end

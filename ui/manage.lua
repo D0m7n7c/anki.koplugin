@@ -47,32 +47,26 @@ function Manage.edit(profiles, ui, name, menu)
             end, on_cancel = reopen })
     end)
     item(_("Front dictionary") .. ": " .. (d.front_dict ~= "" and d.front_dict or "—"), function()
-        E.dictionary(_("Front dictionary (monolingual, target language)"), d.front_dict, ui, {
+        E.dictionary(E.FRONT_DICT_TITLE, d.front_dict, ui, {
             on_done = function(dict) update(profiles, name, { front_dict = dict }); reopen() end,
             on_cancel = reopen })
     end)
     item(_("Back dictionary") .. ": " .. (d.back_dict ~= "" and d.back_dict or "—"), function()
-        E.dictionary(_("Back dictionary (bilingual, target → native)"), d.back_dict, ui, {
+        E.dictionary(E.BACK_DICT_TITLE, d.back_dict, ui, {
             on_done = function(dict) update(profiles, name, { back_dict = dict }); reopen() end,
             on_cancel = reopen })
     end)
-    item(_("Tags") .. ": " .. (#(d.custom_tags or {}) > 0
-        and table.concat(d.custom_tags, ", ") or (d.auto_tag or "—")), function()
-        local function edit_tags(a, p)
-            E.tags(a, p, {
-                on_done = function(auto, palette)
-                    E.source_tag(d.source_tag_enabled, {
-                        on_done = function(source)
-                            update(profiles, name, { auto_tag = auto, custom_tags = palette,
-                                source_tag_enabled = source })
-                            reopen()
-                        end,
-                        on_back = function() edit_tags(auto, palette) end,
-                        on_cancel = reopen })
-                end,
-                on_cancel = reopen })
-        end
-        edit_tags(d.auto_tag, d.custom_tags)
+    item(_("Tags") .. ": " .. E.tags_label(d.auto_tag, d.custom_tags), function()
+        E.tags(d.auto_tag, d.custom_tags, {
+            on_done = function(auto, palette)
+                update(profiles, name, { auto_tag = auto, custom_tags = palette }); reopen()
+            end, on_cancel = reopen })
+    end)
+    item(_("Book tag") .. ": " .. E.book_tag_label(d.source_tag_enabled), function()
+        E.source_tag(d.source_tag_enabled, {
+            on_done = function(enabled)
+                update(profiles, name, { source_tag_enabled = enabled }); reopen()
+            end, on_cancel = reopen })
     end)
     item(_("Rename"), function()
         E.name(profiles, name, name, _("Rename profile"), {
@@ -85,13 +79,13 @@ function Manage.edit(profiles, ui, name, menu)
     item(_("Delete"), function()
         local dlg
         dlg = ButtonDialog:new{
-            title = _("Delete profile") .. " “" .. name .. "”?",
+            title = string.format(_("Delete profile “%s”?"), name),
             title_align = "center",
             buttons = {
                 { { text = _("Delete"), callback = function()
                     UIManager:close(dlg)
                     profiles:delete_profile(name)
-                    compat.ui.toast(_("Deleted") .. ": " .. name)
+                    compat.ui.toast(string.format(_("Profile “%s” deleted."), name))
                     refresh()
                     Manage.list(profiles, ui, menu)
                 end } },
@@ -121,7 +115,7 @@ function Manage.list(profiles, ui, menu)
     local names = profiles:names()
     if #names == 0 then
         if menu and menu.updateItems then menu:updateItems() end
-        return compat.ui.toast(_("No profiles yet. Create one via New profile."), 4)
+        return compat.ui.toast(_("No profile yet. Create one with “New profile”."), 4)
     end
     local dialog
     local rows = {}

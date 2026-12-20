@@ -115,10 +115,11 @@ function AnkiConnect.create_model(url, api_key, model_name, fields, front, back,
     }, api_key)
 end
 
-
-
-
-
+--- Mark a Lua table as a JSON array. Without this, KOReader's rapidjson sends
+--- an EMPTY table as an object ({}), which AnkiConnect Android cannot read.
+function AnkiConnect.array(t)
+    return setmetatable(t or {}, { __jsontype = "array" })
+end
 
 --- Add a note. `note` is a fully-formed AnkiConnect note table.
 function AnkiConnect.add_note(url, api_key, note)

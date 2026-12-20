@@ -1,11 +1,11 @@
 -- SPDX-License-Identifier: AGPL-3.0-or-later
 --[[
-tag_dialog — the dialog shown after tapping "Add to Anki".
+tag_dialog — the dialog shown after tapping "Add to Anki", when there is a
+choice to make (the profile has a tag palette; see Anki:build_and_tag).
 
 Pure tap interaction, no keyboard: toggle tags from the profile palette,
 then Add or Cancel. Cancel discards the note entirely (nothing is queued).
-The auto-tag (if set) is pre-selected. The dialog always appears — even with
-an empty palette — so Cancel is always available (our replacement for an undo).
+The auto-tag (if set) is pre-selected.
 
 ButtonDialog has no "update buttons" call, so a toggle rebuilds the dialog.
 ]]

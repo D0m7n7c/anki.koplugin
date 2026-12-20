@@ -91,4 +91,29 @@ function M.core_sentence(prev_text, next_text, word)
     return (sentence:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+--- Make a string usable as ONE Anki tag. Anki drops spaces and control
+--- characters inside a tag, and AnkiConnect splits tags at spaces, so runs of
+--- them become a single "_". "::" is kept (it is Anki's tag hierarchy).
+function M.clean_tag(s)
+    s = (s or ""):gsub("\227\128\128", " ")   -- ideographic space U+3000 (an Anki separator)
+    s = s:gsub("\194\160", " ")               -- no-break space U+00A0
+    s = s:gsub("[%s%c]+", "_"):gsub("_+", "_"):gsub("^_", ""):gsub("_$", "")
+    return s
+end
+
+--- The book tag for a title: "book::<title>". Anki groups all "book::…" tags
+--- under "book" in its sidebar, and `tag:book` finds them all. A subtitle after
+--- the first ": " is dropped ("Broken Money: Warum …" → "book::Broken_Money").
+--- A "::" inside the title would add a deeper tag level, so it becomes ":".
+--- Nil for an empty title.
+function M.book_tag(title)
+    local t = title or ""
+    local i = t:find(": ", 1, true)
+    if i and i > 1 then t = t:sub(1, i - 1) end
+    t = t:gsub("::+", ":"):gsub("^:+", ""):gsub(":+$", "")
+    t = M.clean_tag(t)
+    if t == "" then return nil end
+    return "book::" .. t
+end
+
 return M

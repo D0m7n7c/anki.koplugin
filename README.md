@@ -19,6 +19,8 @@ a queue and are pushed to Anki over AnkiConnect when you sync.
 - **Fully offline capture** — the card is built entirely from KOReader's local
   dictionaries; no translation service, no network, no dependencies.
 - **Per-card tags** — a tag palette (defined per profile) is offered each time you mine.
+- **Book tag** — optionally tag every card with its book (`book::<title>`), to
+  filter cards by book in Anki.
 - **Named profiles, chosen per book** — the right profile is picked automatically
   by matching the book's language, with a manual override per book.
 - **Offline queue** — mined cards are stored on-device and pushed to Anki on sync.
@@ -36,7 +38,7 @@ Everything comes from dictionaries KOReader already has locally:
 | Back | `BackDefinition` | your **Back dictionary** (typically bilingual, target → native) |
 
 If a role has no dictionary assigned, or the word isn't in it, the field gets a
-clear placeholder (`[no dictionary assigned]` / `[no entry in <dict>]`) and the
+clear placeholder (`[No dictionary assigned]` / `[No entry in “<dict>”]`) and the
 note is tagged `no-dict-entry`, so incomplete cards are easy to find in Anki.
 
 The card type is a pluggable module (`cardtypes/`); this is the offline
@@ -67,24 +69,66 @@ AnkiDroid once — with exactly the fields `Word`, `Sentence`, `FrontDefinition`
    ```
    /storage/emulated/0/koreader/plugins/anki.koplugin/
    ```
-4. Restart KOReader. The plugin appears in the search/tools menu as **Anki settings**.
+4. Restart KOReader. The plugin appears in the search menu (magnifying glass) as
+   **Settings ▸ Anki settings**, next to the dictionary settings.
+
+**Updating:** delete the old `anki.koplugin` folder first, then copy the new
+one and restart KOReader. Copying over the old folder can leave files of the old
+version behind, and a mix of two versions can crash KOReader. Your profiles and
+the queue are kept: they are stored in KOReader's `settings` folder
+(`anki_koplugin.lua`, `anki_koplugin_queue.jsonl`), not in the plugin folder.
 
 ## Setup
 
 1. **Anki settings ▸ AnkiConnect settings** — enter the AnkiConnect URL
    (e.g. `http://127.0.0.1:8765` on the same machine, or the host's LAN IP), then **Test**.
 2. **Anki settings ▸ New profile** — a short wizard: name, deck, languages,
-   **Front dictionary**, **Back dictionary**, tags. Every step is confirmed with
-   **Next**; where a real choice is required, nothing is pre-selected.
+   **Front dictionary**, **Back dictionary**, tags, book tag. Every step is
+   confirmed with **Next**; where there is no sensible default, nothing is
+   pre-selected. This works offline too: if AnkiConnect is not reachable, you
+   type the deck name instead of picking it from a list.
 
-Profiles are chosen per book automatically by matching the document language to a
-profile's target language. **Anki settings ▸ Profile for this book** overrides it,
-and **Manage profiles** edits, renames or deletes profiles.
+Profiles are chosen per book by matching the book's language to a profile's
+target language. The book's language comes from KOReader's book information:
+the file's metadata, or your own value if you changed it under **Book
+information** in KOReader. If several profiles match, the plugin asks you to
+choose one the first time you mine in that book. **Anki settings ▸ Profile for
+this book** changes the choice, and **Manage profiles** edits, renames or
+deletes profiles.
+
+## Tags
+
+Each card can get three kinds of tags:
+
+- **Auto tag** — set per profile, added to every card (pre-selected in the dialog).
+- **Tag palette** — tags offered per card in the dialog after **Add to Anki**.
+  Without a palette there is nothing to choose, so no dialog appears: the card
+  is saved at once and the message lists its tags.
+- **Book tag** — if turned on in the profile (off by default), every card gets
+  `book::<title>`, e.g. `book::Der_Prozess`. The title is the one KOReader shows
+  (your own title from **Book information**, else the file's metadata, else the
+  file name); a subtitle after the first `: ` is dropped, so
+  “Broken Money: Warum unser Finanzsystem …” becomes `book::Broken_Money`. In
+  Anki, `tag:book` finds all cards from any book, and the sidebar groups them
+  under "book". The book tag is shown in the tag dialog (or in the message when
+  there is no dialog). **Anki settings ▸ Book tag** lets you change it for the
+  open book; leave the field blank to go back to the automatic tag.
+
+Anki tags cannot contain spaces, so spaces become `_` (`hard word` → `hard_word`).
+
+## Duplicates
+
+Every mined word becomes a card, also when the word is already in Anki: there
+is no duplicate check and no setting for it. Desktop Anki points out duplicates
+itself: its editor marks a first field that already exists, and **Browse ▸
+Notes ▸ Find Duplicates** lists them, so you can tag or delete them later.
 
 ## Usage
 
-- **Mine:** look a word up, tap **Add to Anki**, pick any tags, tap **Add**. The
-  note goes to an offline queue (the count shows next to **Sync now**).
+- **Mine:** look a word up, tap **Add to Anki**, pick any tags, tap **Add** (no
+  dialog if the profile has no tag palette). The
+  word, its sentence and the dictionary entries are captured the moment you tap,
+  and the note goes to an offline queue (the count shows next to **Sync now**).
 - **Sync:** **Anki settings ▸ Sync now**. On desktop Anki, if the deck or note
   type is missing, the plugin offers to create them and continue.
 

@@ -25,15 +25,16 @@ end
 
 
 --- Test a connection and report. `conn` = { url, api_key }.
+--- Used by both AnkiConnect settings and the wizard, so the messages match.
 function Setup.test(conn)
     if not conn.url or conn.url == "" then
-        return compat.ui.toast(_("Set the AnkiConnect URL first."), 3)
+        return compat.ui.toast(_("Please enter the AnkiConnect URL first."), 3)
     end
     local ok, ver = AnkiConnect.is_running(conn.url, conn.api_key)
     if ok then
-        compat.ui.toast(_("Connected to Anki") .. " (v" .. tostring(ver) .. ")", 3)
+        compat.ui.toast(string.format(_("Connected to AnkiConnect (v%s)."), tostring(ver)), 3)
     else
-        compat.ui.toast(_("Connection failed") .. ":\n" .. tostring(ver), 4)
+        compat.ui.toast(string.format(_("Connection failed:\n%s"), tostring(ver)), 4)
     end
 end
 
